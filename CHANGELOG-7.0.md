@@ -1,8 +1,5 @@
 # Changelog - Version 7.0
 
-> **Status: in development.** This document tracks changes landing on the `7.0` branch.
-> Nothing here is released yet, and the contents may still change.
-
 ## Overview
 
 Version 7.0 renames the core request-handling classes to say what they are, reworks the
@@ -140,8 +137,15 @@ outlives the request (a persistent worker).
 - **`JwtMiddleware` reads the token from the request it handles.** It called `JwtWrapper::extractData()` without
   the token, which reads `$_SERVER['HTTP_AUTHORIZATION']`: a PSR-7 request (`Server::withRequestObject()`, a
   persistent worker) was never authenticated (401), and a worker that fills the globals could be authenticated with
-  another request's token. It now passes the request's `Authorization` header (`HttpRequest::getHeader()`, which
-  PHP-FPM fills from `$_SERVER` as before).
+  another request's token. It now passes the request's `Authorization` header (`HttpRequest::header()`, which
+  PHP-FPM fills from `$_SERVER` as before). Only the header is read: a server variable named `AUTHORIZATION`
+  (without the `HTTP_` prefix) is no longer taken as the token.
+
+- **The output processor and `ServerStaticMiddleware` use the request they handle.** The `Accept` header was read
+  from `$_SERVER['HTTP_ACCEPT']`, and the static file from `$_SERVER['SCRIPT_FILENAME']` and `REQUEST_URI`, so a
+  PSR-7 request (`Server::withRequestObject()`, a persistent worker) got the output format and the file of the
+  globals. They now come from the `HttpRequest`. `BaseOutputProcessor::factory()` takes the request as an optional
+  second argument (without it, it still reads `$_SERVER`).
 
 - **`RouteList::getRoute()` finds every route a request matches**: it built a regex from the route key, so a
   placeholder with a pattern (`{id:\d+}`) gave an invalid regex (a PHP warning, and no route), the methods of a
@@ -194,6 +198,11 @@ outlives the request (a persistent worker).
   `HttpResponseException` with status message "Internal Server Error". See Breaking Changes.
 - **`ServerInterface::handle()`** declared `$session = true` while `Server` and `MockServer`
   default to `false` (the documented default). The interface now says `false`.
+- **`MockResponse::errorHandlerFromRoute()`** picked the output processor of a route with several
+  by `$_SERVER['HTTP_ACCEPT']`, so the result depended on the PHP request running the test. The
+  mock request now carries its own Accept header: `application/json`, or the new optional `$accept`
+  argument of `errorHandlerFromRoute()` and `errorHandlerFromEndpoint()`; `errorHandlerFromRequest()`
+  passes the Accept header of the PSR-7 request.
 
 ---
 
@@ -257,6 +266,17 @@ does not.
   ```php
   public function afterProcess(HttpResponse $response, HttpRequest $request, string $class, string $method, ?\Exception $exception): MiddlewareResult
   ```
+
+### `RequireRole` reads the role from the JWT payload by default
+
+- `#[RequireRole('admin')]` now reads `$request->attribute('jwt.data')['role']`: the default
+  `$roleParam` is `'jwt.data'` (was `'role'`) and the default `$roleKey` is `'role'` (was `null`).
+  That is where a token from `JwtWrapper::createJwtData(['role' => ...])` puts the role once the
+  JWT middleware parsed it, so the defaults now work with it; before, they read a bare `role`
+  attribute that the middleware never sets, and every request got 403.
+- If you set a bare `role` attribute yourself (your own middleware), pass it explicitly:
+  `#[RequireRole('admin', 'role')]`. For a top-level `role` claim, use
+  `#[RequireRole('admin', 'jwt.role')]`. Routes that already pass `$roleParam` are unaffected.
 
 ### Changed exceptions and status codes
 
@@ -367,7 +387,7 @@ strict default.
 
 ---
 
-For detailed documentation, visit: [https://github.com/byjg/php-restserver](https://github.com/byjg/php-restserver)
+For detailed documentation, visit: [https://opensource.byjg.com/docs/php/restserver](https://opensource.byjg.com/docs/php/restserver)
 
 ## Requirements
 
@@ -381,9 +401,6 @@ For detailed documentation, visit: [https://github.com/byjg/php-restserver](http
 - `byjg/serializer` is now `^7.0`.
 - `byjg/singleton-pattern` is now `^7.0`.
 - `byjg/webrequest` is now `^7.0`.
-
-While 7.0 is unreleased these resolve to `7.0.x-dev` from each component's
-`7.0` branch, via `minimum-stability: dev` with `prefer-stable: true`.
 
 ## Toolchain
 

@@ -1031,12 +1031,13 @@ class ServerStaticMiddleware implements BeforeMiddlewareInterface
             return MiddlewareResult::Continue;
         }
 
-        if (empty($_SERVER['SCRIPT_FILENAME'])) {
+        $scriptFilename = $request->serverString('SCRIPT_FILENAME');
+        if (empty($scriptFilename)) {
             return MiddlewareResult::Continue;
         }
 
-        $root = dirname($_SERVER['SCRIPT_FILENAME']);
-        $path = (new Uri($_SERVER['REQUEST_URI'] ?? '/'))->getPath();
+        $root = dirname($scriptFilename);
+        $path = (new Uri($request->serverString('REQUEST_URI', '/') ?? '/'))->getPath();
 
         $file = $this->resolveFile($root, $path);
         if (!is_null($file) && is_dir($file) && !empty($this->directoryIndex)) {

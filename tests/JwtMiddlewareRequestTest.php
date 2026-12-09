@@ -82,6 +82,20 @@ class JwtMiddlewareRequestTest extends TestCase
     }
 
     /**
+     * The token is read from the Authorization header only, not from a server variable of the same name
+     */
+    public function testAServerVariableIsNotTheAuthorizationHeader(): void
+    {
+        $token = $this->jwtWrapper->generateToken(['userid' => 'from-server-variable']);
+
+        $attributes = $this->attributes(['AUTHORIZATION' => "Bearer $token"]);
+
+        $this->assertSame(JwtMiddleware::JWT_FAILED, $attributes[JwtMiddleware::JWT_PARAM_PARSE_STATUS]);
+        $this->assertSame('Absent authorization token', $attributes[JwtMiddleware::JWT_PARAM_PARSE_MESSAGE]);
+        $this->assertArrayNotHasKey('jwt.userid', $attributes);
+    }
+
+    /**
      * A Server handling a PSR-7 request: the token is in the request only
      */
     public function testAServerHandlingAPsr7Request(): void

@@ -26,7 +26,7 @@ informations to the requester.
 | header($name, $default)            | Get a request header, in any case, or all headers (lowercase names) if $name is null |
 | input($var, $default)              | Get a value from any source (query, body, server, session, cookie merged)   |
 | attribute($var, $default)          | Get a value from the attribute bag: route placeholders, query string values and values injected by middleware |
-| payload()                          | Get the raw request body (php://input)                                      |
+| payload()                          | Get the raw request body (php://input, or the body of a PSR-7 request)      |
 | getRequestIp()                     | Get the client IP address: REMOTE_ADDR, or behind trusted proxies the address they forwarded (see below) |
 | getUserAgent()                     | Get the user agent                                                          |
 | getServerName()                    | Get the server name                                                         |
@@ -214,24 +214,27 @@ function ($response, $request) {
     //    - with public properties 
     //    - with getters and setters
     //    - with mixed public properties and getters and setters
-    // See more about object transformations in the project https://github.com/byjg/anydataset
+    // See more about object transformations in the project https://opensource.byjg.com/docs/php/serializer
     // For this example, assume that Model have two properties: prop1 and prop2
     $model = new Model('tests', 'another test');
     $response->write($model);
 }
 ```
 
-The result will be something like:
+The keys of an array are merged into the object. An object is not merged: it is added under the next
+numeric key. The result is:
 
 ```json
 {
     "field":"value",
-    "MyField":{
-        "teste1":"value1",
-        "test2":["3","4"]
+    "0":{
+        "MyField":{
+            "teste1":"value1",
+            "test2":["3","4"]
+        },
+        "OtherField":"OK"
     },
-    "OtherField":"OK",
-    "Model":{
+    "1":{
         "prop1":"tests",
         "prop2":"another test"
     }
@@ -245,7 +248,7 @@ The ResponseBody supports the following output modes:
 | Enum Value               | Description                                             |
 |--------------------------|---------------------------------------------------------|
 | OutputMode::Automatic    | Auto-detect the best format based on inputs             |
-| OutputMode::SingleObject | Merge all outputs into a single object                  |
+| OutputMode::SingleObject | Merge the arrays written into a single object           |
 | OutputMode::ObjectList   | Always return the outputs as a list of objects          |
 | OutputMode::Plain        | Return the outputs as a plain string (no serialization) |
 

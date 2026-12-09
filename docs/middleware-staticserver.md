@@ -38,6 +38,8 @@ The ServerStaticMiddleware:
 ## Directory Base
 
 This component will try to find the file in the directory starting from where the `app.php` is located.
+The entry script and the path are read from the request handled (`SCRIPT_FILENAME` and the request URI): for a
+PSR-7 request (`Server::withRequestObject()`), pass `SCRIPT_FILENAME` in its server parameters, or no file is served.
 
 Only files inside that directory are served. A request path that resolves outside it, with `..` or through a
 symlink, is treated as not found.

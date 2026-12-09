@@ -52,11 +52,14 @@ abstract class BaseOutputProcessor implements OutputProcessorInterface
     }
 
     /**
+     * @param HttpRequest|null $request The request whose Accept header is read; null reads $_SERVER
      * @return OutputProcessorInterface|null
      */
-    protected static function getFromHttpAccept(): OutputProcessorInterface|null
+    protected static function getFromHttpAccept(?HttpRequest $request = null): OutputProcessorInterface|null
     {
-        $accept = $_SERVER["HTTP_ACCEPT"] ?? "application/json";
+        $accept = $request !== null
+            ? ($request->headerString('Accept') ?? 'application/json')
+            : ($_SERVER["HTTP_ACCEPT"] ?? "application/json");
 
         foreach (explode(",", $accept) as $acceptItem) {
             $contentType = trim(explode(";", $acceptItem)[0]);
@@ -206,17 +209,19 @@ abstract class BaseOutputProcessor implements OutputProcessorInterface
     }
 
     /**
+     * @param HttpRequest|null $request The request whose Accept header chooses the processor when $class is
+     *                                  null or an array; null reads $_SERVER
      * @throws OperationIdInvalidException
      */
-    public static function factory(OutputProcessorInterface|string|array|null $class = null): OutputProcessorInterface|null
+    public static function factory(OutputProcessorInterface|string|array|null $class = null, ?HttpRequest $request = null): OutputProcessorInterface|null
     {
         $outputProcessor = null;
         if (is_object($class)) {
             return $class;
         } elseif (empty($class)) {
-            $outputProcessor = BaseOutputProcessor::getFromHttpAccept();
+            $outputProcessor = BaseOutputProcessor::getFromHttpAccept($request);
         } elseif (is_array($class)) {
-            $currentContentType = BaseOutputProcessor::getFromHttpAccept();
+            $currentContentType = BaseOutputProcessor::getFromHttpAccept($request);
             if ($currentContentType !== null) {
                 foreach ($class as $className) {
                     $validProcessor = BaseOutputProcessor::factory($className);
