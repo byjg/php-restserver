@@ -5,6 +5,7 @@ namespace Tests;
 use ByJG\RestServer\ErrorHandler;
 use ByJG\RestServer\HttpRequest;
 use ByJG\RestServer\HttpResponse;
+use ByJG\RestServer\Middleware\ServerStaticMiddleware;
 use ByJG\RestServer\OutputProcessor\JsonOutputProcessor;
 use ByJG\RestServer\Route\Route;
 use ByJG\RestServer\Route\RouteList;
@@ -97,5 +98,59 @@ class ServerRequestObjectTest extends TestCase
         }
 
         $this->assertEquals([['payload' => 'first'], ['payload' => 'second']], $outputs);
+    }
+
+    /**
+     * The output processor is chosen from the Accept header of the PSR-7 request, not of $_SERVER.
+     */
+    public function testTheAcceptHeaderComesFromThePsr7Request(): void
+    {
+        // The globals describe another request
+        $_SERVER = ['REQUEST_METHOD' => 'GET', 'REQUEST_URI' => '/other', 'HTTP_ACCEPT' => 'application/json'];
+
+        $routes = (new RouteList())->addRoute(Route::get('/text')->withClosure(
+            function (HttpResponse $response, HttpRequest $request) {
+                $response->write('hello');
+            }
+        ));
+
+        $writer = new MemoryWriter();
+        (new Server())
+            ->withWriter($writer)
+            ->withRequestObject(
+                (new ServerRequest(Uri::getInstance('http://localhost/text')))
+                    ->withMethod('GET')
+                    ->withHeader('Accept', 'text/plain')
+            )
+            ->handle($routes, false);
+
+        $this->assertEquals(200, $writer->getStatusCode());
+        $this->assertContains('Content-Type: text/plain', $writer->getHeaders());
+        $this->assertEquals("hello\n", $writer->getData());
+    }
+
+    /**
+     * ServerStaticMiddleware serves the file of the PSR-7 request (its path and SCRIPT_FILENAME), not of $_SERVER.
+     */
+    public function testServerStaticMiddlewareUsesThePsr7Request(): void
+    {
+        // The globals describe another request
+        $_SERVER = ['REQUEST_METHOD' => 'GET', 'REQUEST_URI' => '/other.json'];
+
+        $writer = new MemoryWriter();
+        (new Server())
+            ->withDefaultOutputProcessor(JsonOutputProcessor::class)
+            ->withWriter($writer)
+            ->withMiddleware(new ServerStaticMiddleware())
+            ->withRequestObject(
+                (new ServerRequest(
+                    Uri::getInstance('http://localhost/test.json'),
+                    ['SCRIPT_FILENAME' => __DIR__ . '/mimefiles/app.php']
+                ))->withMethod('GET')
+            )
+            ->handle(new RouteList(), false);
+
+        $this->assertEquals(200, $writer->getStatusCode());
+        $this->assertEquals(file_get_contents(__DIR__ . '/mimefiles/test.json'), $writer->getData());
     }
 }

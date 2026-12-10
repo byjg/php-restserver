@@ -54,8 +54,8 @@ class JwtMiddleware implements BeforeMiddlewareInterface
         try {
             // The token of this request. JwtWrapper::extractData() without one reads $_SERVER, which is not this
             // request's in a PSR-7 runtime or a persistent worker (Server::withRequestObject())
-            $authorization = $request->getHeader('Authorization');
-            $bearer = is_string($authorization) ? (string)(sscanf($authorization, 'Bearer %s')[0] ?? '') : '';
+            $authorization = $request->headerString('Authorization') ?? '';
+            $bearer = (string)(sscanf($authorization, 'Bearer %s')[0] ?? '');
             if ($bearer === '') {
                 throw new JwtWrapperException('Absent authorization token');
             }

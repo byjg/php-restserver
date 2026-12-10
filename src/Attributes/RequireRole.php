@@ -18,11 +18,15 @@ class RequireRole implements BeforeRouteInterface
     protected ?string $roleKey;
 
     /**
+     * The defaults read the role from a token made by JwtWrapper::createJwtData(['role' => ...]): JwtMiddleware
+     * sets each claim as the attribute 'jwt.<claim>', and createJwtData() puts the payload under the 'data' claim.
+     *
      * @param string $role The required role value
-     * @param string $roleParam The parameter path where the role is stored (default: 'role')
-     * @param string|null $roleKey Optional key to extract from the parameter if it's an array (e.g., 'role' to get $data['role'])
+     * @param string $roleParam The request attribute where the role is stored (default: 'jwt.data')
+     * @param string|null $roleKey The key to read when that attribute is an array or object (default: 'role', to get
+     *                             $data['role']); ignored when the attribute is a plain value
      */
-    public function __construct(string $role, string $roleParam = 'role', ?string $roleKey = null)
+    public function __construct(string $role, string $roleParam = 'jwt.data', ?string $roleKey = 'role')
     {
         $this->role = $role;
         $this->roleParam = $roleParam;

@@ -317,26 +317,42 @@ class AdminController
     #[RequireRole('moderator', 'jwt.role')]
     public function viewReports(HttpResponse $response, HttpRequest $request)
     {
-        // Check the role from a custom JWT parameter
+        // The role is a top-level claim of the token instead
         $response->write(['reports' => $this->getReports()]);
     }
 }
 ```
 
+By default the role is read where a token made by `JwtWrapper::createJwtData()` puts it. `createJwtData()` stores
+the payload under the `data` claim, and the [JWT middleware](middleware-jwt.md) sets each claim as the request
+attribute `jwt.<claim>`, so a token created with:
+
+```php
+$token = $jwtWrapper->generateToken($jwtWrapper->createJwtData(['userid' => 10, 'role' => 'admin']));
+```
+
+passes `#[RequireRole('admin')]`: the attribute reads `$request->attribute('jwt.data')` and takes its `role` key.
+
 **Constructor parameters:**
 
 - `$role` (string, required): The required role value
-- `$roleParam` (string, optional, default: 'role'): The parameter path where the role is stored
-- `$roleKey` (string|null, optional): Optional key to extract from the parameter if it's an array or object
+- `$roleParam` (string, optional, default: `'jwt.data'`): The request attribute where the role is stored
+- `$roleKey` (string|null, optional, default: `'role'`): The key to read when that attribute is an array or object;
+  ignored when the attribute is a plain value
 
 **Examples:**
 
 ```php
-// Basic usage - checks if $request->attribute('role') === 'admin'
+// Default - checks if $request->attribute('jwt.data')['role'] === 'admin'
+// (a token from JwtWrapper::createJwtData(['role' => 'admin']))
 #[RequireRole('admin')]
 
-// Custom parameter - checks if $request->attribute('jwt.role') === 'moderator'
+// Top-level claim - checks if $request->attribute('jwt.role') === 'moderator'
+// (a token from JwtWrapper::generateToken(['role' => 'moderator']), without createJwtData())
 #[RequireRole('moderator', 'jwt.role')]
+
+// Any other attribute holding the role - checks if $request->attribute('role') === 'admin'
+#[RequireRole('admin', 'role')]
 
 // Extract from array - if $request->attribute('user') returns ['role' => 'admin'],
 // checks if $user['role'] === 'admin'

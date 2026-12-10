@@ -87,6 +87,12 @@ try {
 }
 ```
 
+When the route lists several output processors, the one used is picked by the Accept header of the
+mock request, which is `application/json` unless you pass another as the last argument
+(`errorHandlerFromEndpoint(..., '/api/resource', 'application/xml')`, and the same for
+`errorHandlerFromRoute()`). `errorHandlerFromRequest()` uses the Accept header of the PSR-7 request.
+The Accept header of the PHP request running the test (`$_SERVER['HTTP_ACCEPT']`) is not read.
+
 ## Building reusable test harnesses
 
 Larger test suites benefit from a reusable helper that hides the boilerplate of instantiating `MockServer` and

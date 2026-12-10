@@ -26,7 +26,7 @@ Some examples:
 
   - `'^/api/'` - Will match all routes that starts with `/api/`
   - `'sample'` - Will match all routes that contains the word 'sample'
-  - '`'^((?!/test).)*$'` - Will match any route don't contain the path /test 
+  - `'^((?!/test).)*$'` - Will match any route don't contain the path /test 
 
 
 ## Existing Middleware

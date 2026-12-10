@@ -97,7 +97,12 @@ $server
     ->handle($routes);
 ```
 
-The Server keeps the request it handles, so use a new Server for each request.
+Everything the Server reads comes from this request, not from `$_SERVER`: the route, the `Accept` header that
+chooses the output processor, the `Authorization` header of `JwtMiddleware`, and the path and `SCRIPT_FILENAME` of
+`ServerStaticMiddleware`.
+
+The Server forgets the request once it is handled, so one Server can serve many requests: call
+`withRequestObject()` before each `handle()`.
 `MockServer::withRequestObject()` is different: it simulates the request for tests (see
 [Mock Testing](mock-testing.md)).
 

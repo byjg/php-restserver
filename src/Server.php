@@ -158,9 +158,9 @@ class Server implements ServerInterface
      */
     protected function initializeProcessor(array|string|null $class = null, bool $strict = false): OutputProcessorInterface
     {
-        $outputProcessor = BaseOutputProcessor::factory($class);
+        $outputProcessor = BaseOutputProcessor::factory($class, $this->getHttpRequest());
         if (empty($outputProcessor) && !$strict) {
-            $outputProcessor = BaseOutputProcessor::factory($this->defaultOutputProcessor);
+            $outputProcessor = BaseOutputProcessor::factory($this->defaultOutputProcessor, $this->getHttpRequest());
         }
         if (empty($outputProcessor)) {
             throw new Error406Exception('Accept content not allowed');

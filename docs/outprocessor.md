@@ -80,10 +80,11 @@ The following public methods are available for selecting an output processor:
 BaseOutputProcessor::getFromContentType("application/json"); // JsonOutputProcessor::class
 
 // Returns an instance from a class name, a content type, or a list of class names.
-// With null (or a list) the HTTP Accept header is used.
+// With null (or a list) the Accept header of the request passed as the second argument is used
+// ($_SERVER['HTTP_ACCEPT'] without a request).
 BaseOutputProcessor::factory(JsonOutputProcessor::class);
 BaseOutputProcessor::factory("application/json");
-BaseOutputProcessor::factory();
+BaseOutputProcessor::factory(null, $request);
 ```
 
 ## Creating your own OutputProcessor
@@ -474,7 +475,7 @@ class LoggingWriter implements WriterInterface
     private WriterInterface $innerWriter;
     private LoggerInterface $logger;
     
-    public function __construct(LoggerInterface $logger, WriterInterface $innerWriter = null)
+    public function __construct(LoggerInterface $logger, ?WriterInterface $innerWriter = null)
     {
         $this->logger = $logger;
         $this->innerWriter = $innerWriter ?? new HttpWriter();

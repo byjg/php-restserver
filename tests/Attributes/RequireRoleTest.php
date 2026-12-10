@@ -2,6 +2,8 @@
 
 namespace Tests\Attributes;
 
+use ByJG\JwtWrapper\JwtHashHmacSecret;
+use ByJG\JwtWrapper\JwtWrapper;
 use ByJG\RestServer\Attributes\RequireRole;
 use ByJG\RestServer\Exception\Error401Exception;
 use ByJG\RestServer\Exception\Error403Exception;
@@ -74,7 +76,7 @@ class RequireRoleTest extends TestCase
             {
                 $request->addAttributes([
                     JwtMiddleware::JWT_PARAM_PARSE_STATUS => JwtMiddleware::JWT_SUCCESS,
-                    'role' => 'user'
+                    'jwt.data' => ['role' => 'user']
                 ]);
                 return MiddlewareResult::Continue;
             }
@@ -117,7 +119,7 @@ class RequireRoleTest extends TestCase
             {
                 $request->addAttributes([
                     JwtMiddleware::JWT_PARAM_PARSE_STATUS => JwtMiddleware::JWT_SUCCESS,
-                    'role' => 'admin'
+                    'jwt.data' => ['role' => 'admin']
                 ]);
                 return MiddlewareResult::Continue;
             }
@@ -149,7 +151,7 @@ class RequireRoleTest extends TestCase
             {
                 $request->addAttributes([
                     JwtMiddleware::JWT_PARAM_PARSE_STATUS => JwtMiddleware::JWT_SUCCESS,
-                    'role' => 'user'
+                    'jwt.data' => ['role' => 'user']
                 ]);
                 return MiddlewareResult::Continue;
             }
@@ -180,7 +182,7 @@ class RequireRoleTest extends TestCase
             {
                 $request->addAttributes([
                     JwtMiddleware::JWT_PARAM_PARSE_STATUS => JwtMiddleware::JWT_SUCCESS,
-                    'role' => 'admin'
+                    'jwt.data' => ['role' => 'admin']
                 ]);
                 return MiddlewareResult::Continue;
             }
@@ -223,7 +225,7 @@ class RequireRoleTest extends TestCase
             {
                 $request->addAttributes([
                     JwtMiddleware::JWT_PARAM_PARSE_STATUS => JwtMiddleware::JWT_SUCCESS,
-                    'role' => 'admin'
+                    'jwt.data' => ['role' => 'admin']
                 ]);
                 return MiddlewareResult::Continue;
             }
@@ -264,7 +266,7 @@ class RequireRoleTest extends TestCase
             [],
             [
                 JwtMiddleware::JWT_PARAM_PARSE_STATUS => JwtMiddleware::JWT_SUCCESS,
-                'role' => 'user'
+                'jwt.data' => ['role' => 'user']
             ]
         );
 
@@ -287,7 +289,7 @@ class RequireRoleTest extends TestCase
             [],
             [
                 JwtMiddleware::JWT_PARAM_PARSE_STATUS => JwtMiddleware::JWT_SUCCESS,
-                'role' => 'admin'
+                'jwt.data' => ['role' => 'admin']
             ]
         );
 
@@ -310,7 +312,7 @@ class RequireRoleTest extends TestCase
             [],
             [
                 JwtMiddleware::JWT_PARAM_PARSE_STATUS => JwtMiddleware::JWT_SUCCESS,
-                'username' => 'testuser' // No 'role' field
+                'jwt.data' => ['username' => 'testuser'] // No 'role' field
             ]
         );
 
@@ -330,7 +332,10 @@ class RequireRoleTest extends TestCase
         $this->assertEquals('superadmin', $roleProperty->getValue($attribute));
 
         $roleParamProperty = $reflection->getProperty('roleParam');
-        $this->assertEquals('role', $roleParamProperty->getValue($attribute));
+        $this->assertEquals('jwt.data', $roleParamProperty->getValue($attribute));
+
+        $roleKeyProperty = $reflection->getProperty('roleKey');
+        $this->assertEquals('role', $roleKeyProperty->getValue($attribute));
     }
 
     public function testRequireRoleAttributeWithCustomRoleParam(): void
@@ -556,5 +561,38 @@ class RequireRoleTest extends TestCase
 
         $roleKeyProperty = $reflection->getProperty('roleKey');
         $this->assertEquals('role', $roleKeyProperty->getValue($attribute));
+    }
+
+    /**
+     * The request after JwtMiddleware parsed a real token made by JwtWrapper::createJwtData() (payload under `data`)
+     */
+    private function requestWithTokenFor(array $payload): HttpRequest
+    {
+        $jwtWrapper = new JwtWrapper("localhost", new JwtHashHmacSecret("password-that-is-long-enough-for-hs256", decode: false, algorithm: 'HS256'));
+        $token = $jwtWrapper->generateToken($jwtWrapper->createJwtData($payload));
+
+        $request = new HttpRequest([], [], ['REQUEST_METHOD' => 'GET', 'REQUEST_URI' => '/admin', 'HTTP_AUTHORIZATION' => "Bearer $token"], [], [], [], '');
+        (new JwtMiddleware($jwtWrapper))->beforeProcess(null, new HttpResponse(), $request);
+        $this->assertSame(JwtMiddleware::JWT_SUCCESS, $request->attribute(JwtMiddleware::JWT_PARAM_PARSE_STATUS));
+
+        return $request;
+    }
+
+    public function testDefaultsReadTheRoleOfARealJwtWrapperToken(): void
+    {
+        $request = $this->requestWithTokenFor(['role' => 'admin']);
+
+        (new RequireRole('admin'))->processBefore(new HttpResponse(), $request);
+
+        $this->assertSame('admin', $request->attribute('jwt.data')->role);
+    }
+
+    public function testDefaultsRejectAnotherRoleOfARealJwtWrapperToken(): void
+    {
+        $request = $this->requestWithTokenFor(['role' => 'user']);
+
+        $this->expectException(Error403Exception::class);
+        $this->expectExceptionMessage('Insufficient privileges');
+        (new RequireRole('admin'))->processBefore(new HttpResponse(), $request);
     }
 }

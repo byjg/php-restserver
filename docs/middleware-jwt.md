@@ -7,7 +7,7 @@ sidebar_label: JWT Authentication
 > **Note:** For general middleware usage patterns, see [Middleware](middleware.md).
 
 The JWT Middleware is a middleware that will validate the JWT token in the Authorization header.
-If the token is valid, it will add the `jwt` attribute to the request with the decoded token.
+If the token is valid, it adds each claim of the decoded token to the request as a `jwt.<claim>` attribute.
 
 ## Usage
 
@@ -16,9 +16,12 @@ If the token is valid, it will add the `jwt` attribute to the request with the d
 ```php
 <?php
 
+use ByJG\JwtWrapper\JwtHashHmacSecret;
+use ByJG\JwtWrapper\JwtWrapper;
 use ByJG\RestServer\Middleware\JwtMiddleware;
 
-$jwtKey = new JwtKeySecret("password", false);
+// HS512 by default: the key must be at least 64 bytes
+$jwtKey = new JwtHashHmacSecret("a-secret-key-of-at-least-64-bytes-for-hs512-xxxxxxxxxxxxxxxxxxxxx", decode: false);
 $jwtWrapper = new JwtWrapper("localhost", $jwtKey);
 ```
 
@@ -30,7 +33,7 @@ $jwtMiddleware = new JwtMiddleware($jwtWrapper);
 
 ### Getting the Parsed Token    
 
-Once the page is processed, the middleware will add the `jwt` attribute to the request with the decoded parameters.
+Once the page is processed, the middleware adds the decoded claims to the request as `jwt.<claim>` attributes.
 
 #### Return if the token is valid or not
 
@@ -88,7 +91,7 @@ $jwtMiddleware = new JwtMiddleware($jwtWrapper, $ignorePaths);
 The ignore paths use PHP's regular expression format:
 
 - `^/api/public/.*` - All paths that start with `/api/public/`
-- `/auth/login` - Exact match for `/auth/login`
+- `/auth/login` - Any path that contains `/auth/login` (the patterns are not anchored; use `^/auth/login$` for an exact match)
 - `.*\.(jpg|png|gif)$` - All paths that end with .jpg, .png or .gif
 
 ### Example Use Cases
