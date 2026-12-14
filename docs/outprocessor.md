@@ -8,7 +8,7 @@ An OutputProcessor will parse the `$response->write($obj)` and output in the pro
 The available output processors are:
 
 - `JsonOutputProcessor` - Outputs data as JSON (content-type: `application/json`)
-- `XmlOutputProcessor` - Outputs data as XML (content-type: `text/xml` or `application/xml`)
+- `XmlOutputProcessor` - Outputs data as XML (content-type: `text/xml`, `application/xml` or `application/soap+xml`)
 - `HtmlOutputProcessor` - Outputs data as HTML (content-type: `text/html`)
 - `PlainTextOutputProcessor` - Outputs data as plain text (content-type: `text/plain`)
 - `CsvOutputProcessor` - Outputs data as CSV (content-type: `text/csv`)
@@ -67,7 +67,7 @@ matches an available OutputProcessor. See [Content Negotiation](content-negotiat
 Available MIME types:
 
 - `application/json` - Uses JsonOutputProcessor
-- `text/xml` or `application/xml` - Uses XmlOutputProcessor
+- `text/xml`, `application/xml` or `application/soap+xml` - Uses XmlOutputProcessor
 - `text/html` - Uses HtmlOutputProcessor
 - `text/plain` - Uses PlainTextOutputProcessor
 - `text/csv` - Uses CsvOutputProcessor

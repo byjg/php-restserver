@@ -30,6 +30,7 @@ abstract class BaseOutputProcessor implements OutputProcessorInterface
     }
 
     /**
+     * @param string $contentType Its parameters (e.g. "; charset=utf-8") and its case are ignored
      * @throws Error406Exception
      */
     public static function getFromContentType(string $contentType): string
@@ -38,17 +39,19 @@ abstract class BaseOutputProcessor implements OutputProcessorInterface
             "text/xml" => XmlOutputProcessor::class,
             "text/csv" => CsvOutputProcessor::class,
             "application/xml" => XmlOutputProcessor::class,
+            "application/soap+xml" => XmlOutputProcessor::class,
             "text/html" => HtmlOutputProcessor::class,
             "application/json" => JsonOutputProcessor::class,
             "text/plain" => PlainTextOutputProcessor::class,
             "*/*" => JsonOutputProcessor::class,
         ];
 
-        if (!isset($mimeTypeOutputProcessor[$contentType])) {
+        $mimeType = strtolower(trim(explode(";", $contentType)[0]));
+        if (!isset($mimeTypeOutputProcessor[$mimeType])) {
             throw new Error406Exception("There is no output processor for $contentType");
         }
 
-        return $mimeTypeOutputProcessor[$contentType];
+        return $mimeTypeOutputProcessor[$mimeType];
     }
 
     /**
