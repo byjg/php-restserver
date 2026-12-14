@@ -134,6 +134,12 @@ outlives the request (a persistent worker).
 
 ## Bug Fixes
 
+- **A response Content-Type with parameters, or `application/soap+xml`, is accepted.** A route that set
+  `text/xml; charset=utf-8` or `application/soap+xml` (SOAP 1.2) in its response got a 406 ("There is no output
+  processor for..."), because the header was compared whole with the list of MIME types. The parameters and the case
+  are now ignored to choose the output processor, the header is sent as the route set it, and
+  `application/soap+xml` uses `XmlOutputProcessor`.
+
 - **`JwtMiddleware` reads the token from the request it handles.** It called `JwtWrapper::extractData()` without
   the token, which reads `$_SERVER['HTTP_AUTHORIZATION']`: a PSR-7 request (`Server::withRequestObject()`, a
   persistent worker) was never authenticated (401), and a worker that fills the globals could be authenticated with

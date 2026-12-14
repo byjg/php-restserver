@@ -22,8 +22,8 @@ RestServer handles this through:
 RestServer processes the `Accept` header to determine the format to return when the route does not set an output
 processor, or sets a list of them (e.g. an OpenAPI route that declares several content types). A route with a single
 output processor always uses it. The types in `Accept` are tried in order and the first supported one wins
-(`text/xml`, `application/xml`, `text/csv`, `text/html`, `application/json`, `text/plain` or `*/*`). When none is
-supported, the server default output processor is used, or `Error406Exception` is thrown if there is none.
+(`text/xml`, `application/xml`, `application/soap+xml`, `text/csv`, `text/html`, `application/json`, `text/plain` or
+`*/*`). When none is supported, the server default output processor is used, or `Error406Exception` is thrown if there is none.
 
 ```php
 <?php
@@ -58,6 +58,7 @@ RestServer automatically sets the appropriate `Content-Type` header based on the
 - Custom content types as defined by your output processors
 
 You can override this at runtime by adding your own `Content-Type` header, using one of the content types listed above.
+Parameters are accepted and sent as you set them (`text/xml; charset=utf-8`).
 When you do so, `Server`
 will detect the header (`HttpResponse::addHeader('Content-Type', ...)`) and automatically re-initialize the matching
 output processor before the response is serialized. This makes it possible to start with an XML route and switch to JSON
